@@ -1,0 +1,34 @@
+Puppet enterprise + Github enterprise integration notes
+
+1. >>On the GitHub Enterprise Server side<<
+
+1-1. **Create a deploy key or access token**
+    a) Generate an SSH keypair and 
+    b) add the public key as a deploy key on your control repo (read-only is fine for Code Manager pulling code). 
+    b-2) Alternatively, use a fine-grained personal access token scoped to the control repo with read permissions.
+
+1-2. **Configure a webhook** 
+    a) In your control repo settings, add a webhook pointing to your Puppet Enterprise Code Manager endpoint. 
+    b) The URL format is typically `https://PUPPETSERVER.com:8170/code-manager/v1/webhook?type=github`. 
+    b-2) Set a webhook secret that Puppet uses to validate incoming requests.
+
+
+
+2. >>On the Puppet Enterprise side<<:
+
+2-1. **Update Code Manager configuration**
+    a) In the PE console under Node Groups >> PE Master
+    b) Adjust the `puppet_enterprise::profile::master` class parameters. The key settings are the remote URL for your control repo (pointing to GitHub Enterprise now). 
+    c) The private key path (or token) for authentication, and the webhook secret that matches what you configured in GitHub.
+
+2-2. **Update r10k configuration**
+    a) If managing r10k settings directly, `r10k.yaml` needs the new Git remote URL and authentication credentials.
+
+2-3. **Deploying the configuration** 
+    a) Run Puppet on your master to apply the changes.
+    b) Test with `puppet code deploy --all --wait` to verify Code Manager can pull from the new source.
+
+2-4. **Test the webhook** 
+    a) Push a trivial commit to a branch and confirm Code Manager triggers automatically. 
+    b) Check `/var/log/puppetlabs/puppetserver/code-manager.log` if it doesn't fire.
+
